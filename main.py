@@ -1,6 +1,10 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import messagebox
 from datetime import date, datetime
+
+import ttkbootstrap as ttk
+from ttkbootstrap.constants import *
+from tkcalendar import Calendar
 
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -8,6 +12,8 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import database
 import calculator
 
+
+# Theme colors
 
 ACTIVITY_OPTIONS = [
     "1.2 Sedentary",
@@ -17,11 +23,84 @@ ACTIVITY_OPTIONS = [
     "1.9 Very Active"
 ]
 
+BG = "#0f1116"
+CARD_BG = "#151a23"
+FIELD_BG = "#0d1117"
+TEXT_COLOR = "#e8ecf3"
+MUTED_TEXT = "#aab2c5"
+ACCENT = "#0d6efd"
+BORDER = "#2b3242"
+
+
 database.init_db()
 
-window = tk.Tk()
+
+# Theme setup
+
+style = ttk.Style(theme="darkly")
+window = style.master
+
 window.title("Body Measurement Tracker")
-window.geometry("1100x750")
+window.geometry("1150x780")
+window.minsize(1000, 700)
+window.configure(background=BG)
+
+
+# Custom styles
+
+style.configure("TLabel", font=("Segoe UI", 10))
+style.configure("TButton", font=("Segoe UI", 10))
+style.configure("TEntry", font=("Segoe UI", 10))
+style.configure("TCombobox", font=("Segoe UI", 10))
+style.configure("TNotebook.Tab", font=("Segoe UI", 10), padding=[14, 7])
+style.configure("TNotebook", background=BG, borderwidth=0)
+
+style.configure("Card.TFrame", background=CARD_BG)
+style.configure("Card.TLabel", background=CARD_BG, foreground=TEXT_COLOR)
+style.configure(
+    "Title.TLabel",
+    background=CARD_BG,
+    foreground="white",
+    font=("Segoe UI", 16, "bold")
+)
+
+style.configure(
+    "Card.TEntry",
+    fieldbackground=FIELD_BG,
+    foreground=TEXT_COLOR,
+    insertcolor=TEXT_COLOR
+)
+
+style.configure(
+    "Card.TCombobox",
+    fieldbackground=FIELD_BG,
+    foreground=TEXT_COLOR
+)
+
+style.configure(
+    "Treeview",
+    background=FIELD_BG,
+    fieldbackground=FIELD_BG,
+    foreground=TEXT_COLOR,
+    rowheight=26,
+    borderwidth=0,
+    font=("Segoe UI", 9)
+)
+
+style.configure(
+    "Treeview.Heading",
+    background="#1b2130",
+    foreground="white",
+    font=("Segoe UI", 9, "bold")
+)
+
+style.map(
+    "Treeview",
+    background=[("selected", ACCENT)],
+    foreground=[("selected", "white")]
+)
+
+# Notebook
 
 notebook = ttk.Notebook(window)
 
@@ -60,29 +139,6 @@ def set_entry_value(entry, value):
         entry.insert(0, str(value))
 
 
-def create_scrollable_frame(parent):
-    container = ttk.Frame(parent)
-    container.pack(fill="both", expand=True)
-
-    canvas = tk.Canvas(container, highlightthickness=0)
-    scrollbar = ttk.Scrollbar(container, orient="vertical", command=canvas.yview)
-
-    inner_frame = ttk.Frame(canvas)
-
-    inner_frame.bind(
-        "<Configure>",
-        lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
-    )
-
-    canvas.create_window((0, 0), window=inner_frame, anchor="nw")
-    canvas.configure(yscrollcommand=scrollbar.set)
-
-    canvas.pack(side="left", fill="both", expand=True)
-    scrollbar.pack(side="right", fill="y")
-
-    return inner_frame
-
-
 def get_activity_level():
     text = profile_activity_combo.get().strip()
 
@@ -93,6 +149,149 @@ def get_activity_level():
         return float(text.split()[0])
     except:
         return 1.2
+
+
+def create_scrollable_frame(parent):
+    container = ttk.Frame(parent, style="Card.TFrame")
+    container.pack(fill="both", expand=True, padx=15, pady=(5, 5))
+
+    canvas = tk.Canvas(
+        container,
+        bg=CARD_BG,
+        highlightthickness=0
+    )
+
+    scrollbar = ttk.Scrollbar(
+        container,
+        orient="vertical",
+        command=canvas.yview
+    )
+
+    inner_frame = ttk.Frame(canvas, style="Card.TFrame")
+
+    inner_frame.bind(
+        "<Configure>",
+        lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
+    )
+
+    window_id = canvas.create_window(
+        (0, 0),
+        window=inner_frame,
+        anchor="nw"
+    )
+
+    canvas.bind(
+        "<Configure>",
+        lambda e: canvas.itemconfigure(window_id, width=e.width)
+    )
+
+    canvas.configure(yscrollcommand=scrollbar.set)
+
+    canvas.pack(side="left", fill="both", expand=True)
+    scrollbar.pack(side="right", fill="y")
+
+    return inner_frame
+
+
+def apply_chart_style():
+    chart_axis.set_facecolor(CARD_BG)
+
+    chart_axis.tick_params(colors=TEXT_COLOR)
+
+    chart_axis.xaxis.label.set_color(TEXT_COLOR)
+    chart_axis.yaxis.label.set_color(TEXT_COLOR)
+    chart_axis.title.set_color("white")
+
+    for spine in chart_axis.spines.values():
+        spine.set_color(BORDER)
+
+    chart_axis.grid(
+        color=BORDER,
+        linestyle="--",
+        linewidth=0.6
+    )
+
+
+# Calendar popup
+
+def open_birth_date_calendar():
+    popup = tk.Toplevel(window)
+    popup.title("Select Birth Date")
+    popup.geometry("380x360")
+    popup.configure(bg=CARD_BG)
+    popup.resizable(False, False)
+    popup.transient(window)
+    popup.grab_set()
+
+    title_label = tk.Label(
+        popup,
+        text="Select Birth Date",
+        bg=CARD_BG,
+        fg="white",
+        font=("Segoe UI", 13, "bold")
+    )
+    title_label.pack(pady=(18, 8))
+
+    current_date_text = profile_birth_entry.get().strip()
+
+    calendar_kwargs = {
+        "master": popup,
+        "selectmode": "day",
+        "date_pattern": "yyyy-mm-dd",
+        "background": CARD_BG,
+        "foreground": TEXT_COLOR,
+        "selectbackground": ACCENT,
+        "selectforeground": "white",
+        "normalbackground": CARD_BG,
+        "normalforeground": TEXT_COLOR,
+        "weekendbackground": "#1b2130",
+        "weekendforeground": MUTED_TEXT,
+        "headersbackground": "#1b2130",
+        "headersforeground": TEXT_COLOR,
+        "bordercolor": CARD_BG
+    }
+
+    try:
+        selected_datetime = datetime.strptime(current_date_text, "%Y-%m-%d")
+        calendar_kwargs["year"] = selected_datetime.year
+        calendar_kwargs["month"] = selected_datetime.month
+        calendar_kwargs["day"] = selected_datetime.day
+    except:
+        pass
+
+    try:
+        calendar = Calendar(**calendar_kwargs)
+    except Exception:
+        calendar = Calendar(
+            popup,
+            selectmode="day",
+            date_pattern="yyyy-mm-dd"
+        )
+
+    calendar.pack(padx=20, pady=10)
+
+    def choose_date():
+        selected_date = calendar.get_date()
+        profile_birth_entry.delete(0, tk.END)
+        profile_birth_entry.insert(0, selected_date)
+        popup.destroy()
+
+    button_frame = tk.Frame(popup, bg=CARD_BG)
+    button_frame.pack(pady=12)
+
+    ttk.Button(
+        button_frame,
+        text="Select",
+        command=choose_date,
+        bootstyle="primary"
+    ).pack(side="left", padx=6)
+
+    ttk.Button(
+        button_frame,
+        text="Cancel",
+        command=popup.destroy,
+        bootstyle="secondary"
+    ).pack(side="left", padx=6)
 
 # Profile functions
 
@@ -132,20 +331,20 @@ def save_profile_and_calculate():
         tdee = calculator.calculate_tdee(bmr, activity_level)
 
         result = f"""
-                Name: {name}
-                Sex: {sex}
-                Birth date: {birth_date_text}
-                Age: {age}
+Name: {name}
+Sex: {sex}
+Birth date: {birth_date_text}
+Age: {age}
 
-                Height: {height_cm} cm
-                Weight: {weight_kg} kg
+Height: {height_cm} cm
+Weight: {weight_kg} kg
 
-                BMI: {bmi}
-                BMI category: {bmi_text}
+BMI: {bmi}
+BMI category: {bmi_text}
 
-                BMR: {bmr} calories/day
-                TDEE: {tdee} calories/day
-                """
+BMR: {bmr} calories/day
+TDEE: {tdee} calories/day
+"""
 
         profile_result_label.config(text=result)
 
@@ -171,9 +370,12 @@ def load_profile():
         profile_activity_combo.set(ACTIVITY_OPTIONS[0])
         return
 
-    profile_name_entry.insert(0, profile.get("name", ""))
-    profile_sex_combo.set(profile.get("sex", ""))
-    profile_birth_entry.insert(0, profile.get("birth_date", ""))
+    profile_name_entry.insert(0, profile.get("name") or "")
+
+    sex_value = (profile.get("sex") or "").lower()
+    profile_sex_combo.set(sex_value)
+
+    profile_birth_entry.insert(0, profile.get("birth_date") or "")
 
     if profile.get("height_cm") is not None:
         profile_height_entry.insert(0, str(profile.get("height_cm")))
@@ -196,6 +398,7 @@ def load_profile():
                 break
 
         profile_activity_combo.set(selected_option)
+
 
 # Measurement functions
 
@@ -254,6 +457,7 @@ def save_measurement():
 
     except Exception as error:
         messagebox.showerror("Database error", str(error))
+
 
 # History functions
 
@@ -327,6 +531,7 @@ def show_chart():
         rows = database.get_chart_data(from_date, to_date, metric)
 
         chart_axis.clear()
+        apply_chart_style()
 
         dates = []
         values = []
@@ -337,13 +542,19 @@ def show_chart():
                 values.append(row["value"])
 
         if len(values) == 0:
-            chart_axis.set_title("No data found")
+            chart_axis.set_title("No data found", color="white")
             chart_canvas.draw()
             return
 
-        chart_axis.plot(dates, values, marker="o")
+        chart_axis.plot(
+            dates,
+            values,
+            marker="o",
+            color=ACCENT,
+            linewidth=2
+        )
 
-        chart_axis.set_title(f"{metric} over time")
+        chart_axis.set_title(f"{metric} over time", color="white")
         chart_axis.set_xlabel("Date")
         chart_axis.set_ylabel(metric)
 
@@ -366,120 +577,204 @@ def show_chart():
 
 # Profile tab UI
 
-profile_form = ttk.Frame(profile_tab)
-profile_form.pack(anchor="nw", padx=10, pady=10)
+profile_card = ttk.Frame(
+    profile_tab,
+    style="Card.TFrame",
+    padding=20
+)
+profile_card.pack(fill="both", expand=True, padx=15, pady=15)
 
 ttk.Label(
-    profile_form,
-    text="Name:"
-).grid(row=0, column=0, sticky="e", padx=8, pady=4)
+    profile_card,
+    text="Profile / Calculator",
+    style="Title.TLabel"
+).pack(anchor="w", pady=(0, 15))
 
-profile_name_entry = ttk.Entry(profile_form, width=30)
-profile_name_entry.grid(row=0, column=1, sticky="w", padx=8, pady=4)
+profile_form = ttk.Frame(profile_card, style="Card.TFrame")
+profile_form.pack(anchor="w")
 
 
+# Name
 ttk.Label(
     profile_form,
-    text="Sex:"
-).grid(row=1, column=0, sticky="e", padx=8, pady=4)
+    text="Name:",
+    style="Card.TLabel"
+).grid(row=0, column=0, sticky="e", padx=(0, 12), pady=6)
+
+profile_name_entry = ttk.Entry(
+    profile_form,
+    width=32,
+    style="Card.TEntry"
+)
+profile_name_entry.grid(row=0, column=1, sticky="w", pady=6)
+
+
+# Sex
+ttk.Label(
+    profile_form,
+    text="Sex:",
+    style="Card.TLabel"
+).grid(row=1, column=0, sticky="e", padx=(0, 12), pady=6)
 
 profile_sex_combo = ttk.Combobox(
     profile_form,
-    width=27,
+    width=29,
     values=["male", "female"],
-    state="readonly"
+    state="readonly",
+    style="Card.TCombobox"
 )
-profile_sex_combo.grid(row=1, column=1, sticky="w", padx=8, pady=4)
+profile_sex_combo.grid(row=1, column=1, sticky="w", pady=6)
 
 
+# Birth date
 ttk.Label(
     profile_form,
-    text="Birth date YYYY-MM-DD:"
-).grid(row=2, column=0, sticky="e", padx=8, pady=4)
+    text="Birth date:",
+    style="Card.TLabel"
+).grid(row=2, column=0, sticky="e", padx=(0, 12), pady=6)
 
-profile_birth_entry = ttk.Entry(profile_form, width=30)
-profile_birth_entry.grid(row=2, column=1, sticky="w", padx=8, pady=4)
+profile_birth_frame = ttk.Frame(profile_form, style="Card.TFrame")
+profile_birth_frame.grid(row=2, column=1, sticky="w", pady=6)
+
+profile_birth_entry = ttk.Entry(
+    profile_birth_frame,
+    width=16,
+    style="Card.TEntry"
+)
+profile_birth_entry.pack(side="left")
+
+ttk.Button(
+    profile_birth_frame,
+    text="📅 Calendar",
+    command=open_birth_date_calendar,
+    bootstyle="info"
+).pack(side="left", padx=(10, 0))
 
 
+# Height
 ttk.Label(
     profile_form,
-    text="Height cm:"
-).grid(row=3, column=0, sticky="e", padx=8, pady=4)
+    text="Height cm:",
+    style="Card.TLabel"
+).grid(row=3, column=0, sticky="e", padx=(0, 12), pady=6)
 
-profile_height_entry = ttk.Entry(profile_form, width=30)
-profile_height_entry.grid(row=3, column=1, sticky="w", padx=8, pady=4)
+profile_height_entry = ttk.Entry(
+    profile_form,
+    width=32,
+    style="Card.TEntry"
+)
+profile_height_entry.grid(row=3, column=1, sticky="w", pady=6)
 
 
+# Weight
 ttk.Label(
     profile_form,
-    text="Weight kg:"
-).grid(row=4, column=0, sticky="e", padx=8, pady=4)
+    text="Weight kg:",
+    style="Card.TLabel"
+).grid(row=4, column=0, sticky="e", padx=(0, 12), pady=6)
 
-profile_weight_entry = ttk.Entry(profile_form, width=30)
-profile_weight_entry.grid(row=4, column=1, sticky="w", padx=8, pady=4)
+profile_weight_entry = ttk.Entry(
+    profile_form,
+    width=32,
+    style="Card.TEntry"
+)
+profile_weight_entry.grid(row=4, column=1, sticky="w", pady=6)
 
 
+# Activity level
 ttk.Label(
     profile_form,
-    text="Activity level:"
-).grid(row=5, column=0, sticky="e", padx=8, pady=4)
+    text="Activity level:",
+    style="Card.TLabel"
+).grid(row=5, column=0, sticky="e", padx=(0, 12), pady=6)
 
 profile_activity_combo = ttk.Combobox(
     profile_form,
-    width=27,
+    width=29,
     values=ACTIVITY_OPTIONS,
-    state="readonly"
+    state="readonly",
+    style="Card.TCombobox"
 )
-profile_activity_combo.grid(row=5, column=1, sticky="w", padx=8, pady=4)
+profile_activity_combo.grid(row=5, column=1, sticky="w", pady=6)
 
 
 ttk.Button(
-    profile_tab,
+    profile_card,
     text="Save Profile and Calculate",
-    command=save_profile_and_calculate
-).pack(anchor="nw", padx=10, pady=5)
+    command=save_profile_and_calculate,
+    bootstyle="primary"
+).pack(anchor="w", pady=(18, 10))
 
 profile_result_label = ttk.Label(
-    profile_tab,
+    profile_card,
     text="",
-    justify="left"
+    style="Card.TLabel",
+    justify="left",
+    wraplength=750
 )
-profile_result_label.pack(anchor="nw", padx=10, pady=10)
+profile_result_label.pack(anchor="w", pady=(5, 0))
+
 
 # Measurement tab UI
 
-measurement_button_frame = ttk.Frame(measure_tab)
-measurement_button_frame.pack(side="bottom", fill="x", pady=8)
+measurement_bottom_card = ttk.Frame(
+    measure_tab,
+    style="Card.TFrame",
+    padding=10
+)
+measurement_bottom_card.pack(
+    side="bottom",
+    fill="x",
+    padx=15,
+    pady=(5, 15)
+)
 
 ttk.Button(
-    measurement_button_frame,
+    measurement_bottom_card,
     text="Save Measurement",
-    command=save_measurement
-).pack(pady=5)
+    command=save_measurement,
+    bootstyle="primary"
+).pack()
 
 
-measurement_top = ttk.Frame(measure_tab)
-measurement_top.pack(side="top", fill="x", padx=10, pady=8)
+measurement_top_card = ttk.Frame(
+    measure_tab,
+    style="Card.TFrame",
+    padding=12
+)
+measurement_top_card.pack(
+    side="top",
+    fill="x",
+    padx=15,
+    pady=(15, 5)
+)
 
 ttk.Label(
-    measurement_top,
-    text="Date YYYY-MM-DD:"
+    measurement_top_card,
+    text="Date YYYY-MM-DD:",
+    style="Card.TLabel"
 ).pack(side="left")
 
-measurement_date_entry = ttk.Entry(measurement_top, width=15)
-measurement_date_entry.pack(side="left", padx=5)
+measurement_date_entry = ttk.Entry(
+    measurement_top_card,
+    width=15,
+    style="Card.TEntry"
+)
+measurement_date_entry.pack(side="left", padx=8)
 measurement_date_entry.insert(0, date.today().isoformat())
 
 ttk.Button(
-    measurement_top,
+    measurement_top_card,
     text="Clear",
-    command=clear_measurement_form
+    command=clear_measurement_form,
+    bootstyle="secondary"
 ).pack(side="right", padx=5)
 
 ttk.Button(
-    measurement_top,
+    measurement_top_card,
     text="Load Latest",
-    command=load_latest_measurement
+    command=load_latest_measurement,
+    bootstyle="info"
 ).pack(side="right", padx=5)
 
 
@@ -490,60 +785,105 @@ measurement_entries = {}
 for index, field in enumerate(database.NUMERIC_MEASUREMENT_FIELDS):
     ttk.Label(
         measurement_inner,
-        text=field
-    ).grid(row=index, column=0, sticky="e", padx=8, pady=2)
+        text=field,
+        style="Card.TLabel"
+    ).grid(
+        row=index,
+        column=0,
+        sticky="e",
+        padx=10,
+        pady=3
+    )
 
-    entry = ttk.Entry(measurement_inner, width=20)
-    entry.grid(row=index, column=1, sticky="w", padx=8, pady=2)
+    entry = ttk.Entry(
+        measurement_inner,
+        width=22,
+        style="Card.TEntry"
+    )
+    entry.grid(
+        row=index,
+        column=1,
+        sticky="w",
+        padx=10,
+        pady=3
+    )
 
     measurement_entries[field] = entry
 
 
 # History tab UI
 
-history_top = ttk.Frame(history_tab)
-history_top.pack(fill="x", padx=10, pady=8)
+history_top_card = ttk.Frame(
+    history_tab,
+    style="Card.TFrame",
+    padding=12
+)
+history_top_card.pack(
+    fill="x",
+    padx=15,
+    pady=(15, 5)
+)
 
 ttk.Label(
-    history_top,
-    text="From YYYY-MM-DD:"
+    history_top_card,
+    text="From YYYY-MM-DD:",
+    style="Card.TLabel"
 ).pack(side="left")
 
-history_from_entry = ttk.Entry(history_top, width=13)
-history_from_entry.pack(side="left", padx=5)
+history_from_entry = ttk.Entry(
+    history_top_card,
+    width=13,
+    style="Card.TEntry"
+)
+history_from_entry.pack(side="left", padx=8)
 
 ttk.Label(
-    history_top,
-    text="To YYYY-MM-DD:"
+    history_top_card,
+    text="To YYYY-MM-DD:",
+    style="Card.TLabel"
 ).pack(side="left", padx=(15, 0))
 
-history_to_entry = ttk.Entry(history_top, width=13)
-history_to_entry.pack(side="left", padx=5)
+history_to_entry = ttk.Entry(
+    history_top_card,
+    width=13,
+    style="Card.TEntry"
+)
+history_to_entry.pack(side="left", padx=8)
 
 ttk.Button(
-    history_top,
+    history_top_card,
     text="Search",
-    command=search_history
-).pack(side="left", padx=10)
+    command=search_history,
+    bootstyle="primary"
+).pack(side="left", padx=12)
 
 
-history_table_frame = ttk.Frame(history_tab)
-history_table_frame.pack(fill="both", expand=True, padx=10, pady=8)
+history_table_card = ttk.Frame(
+    history_tab,
+    style="Card.TFrame",
+    padding=10
+)
+history_table_card.pack(
+    fill="both",
+    expand=True,
+    padx=15,
+    pady=(5, 15)
+)
 
 history_tree = ttk.Treeview(
-    history_table_frame,
+    history_table_card,
     columns=database.MEASUREMENT_FIELDS,
     show="headings"
 )
 
 history_vertical_scrollbar = ttk.Scrollbar(
-    history_table_frame,
+    history_table_card,
     orient="vertical",
     command=history_tree.yview
 )
 
 history_horizontal_scrollbar = ttk.Scrollbar(
-    history_table_frame,
+    history_table_card,
     orient="horizontal",
     command=history_tree.xview
 )
@@ -557,8 +897,8 @@ history_tree.grid(row=0, column=0, sticky="nsew")
 history_vertical_scrollbar.grid(row=0, column=1, sticky="ns")
 history_horizontal_scrollbar.grid(row=1, column=0, sticky="ew")
 
-history_table_frame.grid_rowconfigure(0, weight=1)
-history_table_frame.grid_columnconfigure(0, weight=1)
+history_table_card.grid_rowconfigure(0, weight=1)
+history_table_card.grid_columnconfigure(0, weight=1)
 
 for field in database.MEASUREMENT_FIELDS:
     history_tree.heading(field, text=field)
@@ -567,61 +907,102 @@ for field in database.MEASUREMENT_FIELDS:
 
 # Chart tab UI
 
-
-chart_top = ttk.Frame(chart_tab)
-chart_top.pack(fill="x", padx=10, pady=8)
+chart_top_card = ttk.Frame(
+    chart_tab,
+    style="Card.TFrame",
+    padding=12
+)
+chart_top_card.pack(
+    fill="x",
+    padx=15,
+    pady=(15, 5)
+)
 
 ttk.Label(
-    chart_top,
-    text="Metric:"
+    chart_top_card,
+    text="Metric:",
+    style="Card.TLabel"
 ).pack(side="left")
 
 chart_metric_combo = ttk.Combobox(
-    chart_top,
+    chart_top_card,
     width=20,
     values=database.NUMERIC_MEASUREMENT_FIELDS,
-    state="readonly"
+    state="readonly",
+    style="Card.TCombobox"
 )
-chart_metric_combo.pack(side="left", padx=5)
+chart_metric_combo.pack(side="left", padx=8)
 chart_metric_combo.set("weight_kg")
 
 ttk.Label(
-    chart_top,
-    text="From YYYY-MM-DD:"
+    chart_top_card,
+    text="From YYYY-MM-DD:",
+    style="Card.TLabel"
 ).pack(side="left", padx=(15, 0))
 
-chart_from_entry = ttk.Entry(chart_top, width=13)
-chart_from_entry.pack(side="left", padx=5)
+chart_from_entry = ttk.Entry(
+    chart_top_card,
+    width=13,
+    style="Card.TEntry"
+)
+chart_from_entry.pack(side="left", padx=8)
 
 ttk.Label(
-    chart_top,
-    text="To YYYY-MM-DD:"
+    chart_top_card,
+    text="To YYYY-MM-DD:",
+    style="Card.TLabel"
 ).pack(side="left", padx=(15, 0))
 
-chart_to_entry = ttk.Entry(chart_top, width=13)
-chart_to_entry.pack(side="left", padx=5)
+chart_to_entry = ttk.Entry(
+    chart_top_card,
+    width=13,
+    style="Card.TEntry"
+)
+chart_to_entry.pack(side="left", padx=8)
 
 ttk.Button(
-    chart_top,
+    chart_top_card,
     text="Show Chart",
-    command=show_chart
-).pack(side="left", padx=10)
+    command=show_chart,
+    bootstyle="primary"
+).pack(side="left", padx=12)
 
 
-chart_figure = Figure(figsize=(8, 4), dpi=100)
+chart_card = ttk.Frame(
+    chart_tab,
+    style="Card.TFrame",
+    padding=10
+)
+chart_card.pack(
+    fill="both",
+    expand=True,
+    padx=15,
+    pady=(5, 15)
+)
+
+chart_figure = Figure(
+    figsize=(8, 4),
+    dpi=100,
+    facecolor=CARD_BG
+)
+
 chart_axis = chart_figure.add_subplot(111)
 
-chart_axis.set_title("Choose a metric and click Show Chart")
-chart_axis.set_xlabel("Date")
-chart_axis.set_ylabel("Value")
+apply_chart_style()
 
-chart_canvas = FigureCanvasTkAgg(chart_figure, master=chart_tab)
-chart_canvas.get_tk_widget().pack(fill="both", expand=True, padx=10, pady=8)
+chart_axis.set_title("Choose a metric and click Show Chart", color="white")
+
+chart_canvas = FigureCanvasTkAgg(
+    chart_figure,
+    master=chart_card
+)
+
+chart_canvas.get_tk_widget().configure(bg=CARD_BG)
+chart_canvas.get_tk_widget().pack(fill="both", expand=True)
 
 
-# ----------------------------
 # Start app
-# ----------------------------
+
 
 load_profile()
 window.mainloop()
